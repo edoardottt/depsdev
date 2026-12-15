@@ -27,7 +27,8 @@ import (
 var depsCmd = &cobra.Command{
 	Use:   "deps package-manager package-name version",
 	Short: "Get info about a package's dependencies",
-	Long:  `Get information about a resolved dependency graph for the given package version.`,
+	Long: `Get information about a resolved dependency graph for the given package version.
+Note: deps.dev has deprecated the dependencies endpoint, and it will stop working on May 20, 2027.`,
 	Args: func(cmd *cobra.Command, args []string) error {
 		if len(args) < minArgsThree {
 			return fmt.Errorf("%s %w", "three", input.ErrArgumentsLeast)
@@ -40,7 +41,7 @@ var depsCmd = &cobra.Command{
 		return nil
 	},
 	Run: func(cmd *cobra.Command, args []string) {
-		d, err := api.GetDependencies(args[0], args[1], args[2])
+		d, err := api.GetDependencies(args[0], args[1], args[2]) //nolint:staticcheck // served by deps.dev until May 20, 2027
 		if err != nil {
 			log.Fatal(err)
 		}

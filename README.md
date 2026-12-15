@@ -53,6 +53,7 @@ Available Commands:
   advisory    Get info about an (OSV) advisory
   completion  Generate the autocompletion script for the specified shell
   deps        Get info about a package's dependencies
+  downloads   Get download statistics for a package
   graph       Generate a Graphviz compatible dependencies graph
   help        Help about any command
   package     Get info about a package or a specific version of that
@@ -97,6 +98,17 @@ Get information about a resolved dependency graph for the given package version.
 
 ```console
 depsdev deps npm @colors/colors 1.5.0
+```
+
+> **Warning**
+> deps.dev has deprecated the dependencies endpoint used by `deps` and `graph`: it will stop working on May 20, 2027.
+
+<br>
+
+Get download statistics for a package, as reported by its upstream registry (all-time downloads for `cargo`, `nuget` and `rubygems`, downloads over the last 30 days for `npm` and `pypi`).
+
+```console
+depsdev downloads cargo serde
 ```
 
 <br>

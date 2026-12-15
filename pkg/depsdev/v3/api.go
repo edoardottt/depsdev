@@ -55,6 +55,25 @@ func getPackage(c *client.Client, packageManager, packageName string) (def.Packa
 	return response, nil
 }
 
+// GetPackageDownloadStats returns download statistics for a package, as reported by its upstream registry.
+// Which statistics are available depends on the package management system: all-time downloads
+// are currently reported for Cargo, NuGet and RubyGems, downloads over the last 30 days for npm and PyPI.
+// Example: cargo serde.
+func (a *APIv3) GetPackageDownloadStats(packageManager, packageName string) (def.PackageDownloadStats, error) {
+	if !input.IsValidPackageManager(packageManager, input.AllValidPackageManagers) {
+		return def.PackageDownloadStats{}, input.ErrInvalidPackageManager
+	}
+
+	var response def.PackageDownloadStats
+
+	var path = fmt.Sprintf(GetPackageDownloadStatsPath, packageManager, url.PathEscape(packageName))
+	if err := a.client.Get(path, &response); err != nil {
+		return def.PackageDownloadStats{}, err
+	}
+
+	return response, nil
+}
+
 // GetVersion returns information about a specific package version,
 // including its licenses and any security advisories known to affect it.
 func (a *APIv3) GetVersion(packageManager, packageName, version string) (def.Version, error) {
@@ -82,6 +101,8 @@ func getVersion(c *client.Client, packageManager, packageName, version string) (
 // The dependency graph should be similar to one produced by installing the package version on a generic 64-bit Linux system,
 // with no other dependencies present. The precise meaning of this varies from system to system.
 // Example: npm react 18.2.0.
+//
+// Deprecated: deps.dev has deprecated this method, and it will stop working on May 20, 2027.
 func (a *APIv3) GetDependencies(packageManager, packageName, version string) (def.Dependencies, error) {
 	return getDependencies(a.client, packageManager, packageName, version)
 }

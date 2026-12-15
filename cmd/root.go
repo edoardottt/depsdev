@@ -50,6 +50,7 @@ func Execute() {
 
 func init() {
 	rootCmd.AddCommand(packageCmd)
+	rootCmd.AddCommand(downloadsCmd)
 	rootCmd.AddCommand(depsCmd)
 	rootCmd.AddCommand(advisoryCmd)
 	rootCmd.AddCommand(projectCmd)
