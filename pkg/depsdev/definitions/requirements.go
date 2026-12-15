@@ -93,6 +93,14 @@ type NpmBundled struct {
 
 // --- Maven ---
 
+// Maven is the Maven-specific representation of a version's requirements.
+// Dependencies, DependencyManagement and Repositories reflect the effective POM: they also include
+// entries inherited from parent POMs, imported BOMs and active profiles. In each entry, the resolved
+// fields hold the values after merging parent POMs, interpolating properties and applying dependency
+// management. The other fields hold the entry as declared in the version's POM file, and may contain
+// raw references to properties.
+// Properties and Profiles are as declared in the version's POM file: data in parent POMs is not merged,
+// and references to properties are not interpolated.
 type Maven struct {
 	Parent               MavenParent       `json:"parent,omitempty"`
 	Dependencies         []MavenDependency `json:"dependencies,omitempty"`
@@ -119,6 +127,14 @@ type MavenDependency struct {
 	ResolvedVersion string   `json:"resolvedVersion,omitempty"`
 	ResolvedName    string   `json:"resolvedName,omitempty"`
 	Origin          string   `json:"origin,omitempty"`
+	// ResolvedScope may be inherited from a parent POM or from dependency management.
+	// Empty means "compile", the default scope.
+	ResolvedScope string `json:"resolvedScope,omitempty"`
+	// ResolvedType is empty for "jar", the default type.
+	ResolvedType       string `json:"resolvedType,omitempty"`
+	ResolvedClassifier string `json:"resolvedClassifier,omitempty"`
+	// ResolvedOptional is whether the dependency is optional once resolved ("true" or "false").
+	ResolvedOptional string `json:"resolvedOptional,omitempty"`
 }
 
 type MavenProfile struct {
