@@ -61,6 +61,25 @@ func getPackage(c *client.Client, packageManager, packageName string) (def.Packa
 	return response, nil
 }
 
+// GetPackageDownloadStats returns download statistics for a package, as reported by its upstream registry.
+// Which statistics are available depends on the package management system: all-time downloads
+// are currently reported for Cargo, NuGet and RubyGems, downloads over the last 30 days for npm and PyPI.
+// Example: cargo serde.
+func (a *APIv3Alpha) GetPackageDownloadStats(packageManager, packageName string) (def.PackageDownloadStats, error) {
+	if !input.IsValidPackageManager(packageManager, input.AllValidPackageManagers) {
+		return def.PackageDownloadStats{}, input.ErrInvalidPackageManager
+	}
+
+	var response def.PackageDownloadStats
+
+	var path = fmt.Sprintf(GetPackageDownloadStatsPath, packageManager, url.PathEscape(packageName))
+	if err := a.client.Get(path, &response); err != nil {
+		return def.PackageDownloadStats{}, err
+	}
+
+	return response, nil
+}
+
 // GetVersion returns information about a specific package version,
 // including its licenses and any security advisories known to affect it.
 func (a *APIv3Alpha) GetVersion(packageManager, packageName, version string) (def.Version, error) {
@@ -88,6 +107,8 @@ func getVersion(c *client.Client, packageManager, packageName, version string) (
 // Dependencies are the resolution of the requirements (dependency constraints) specified by a version.
 // The dependency graph should be similar to one produced by installing the package version on a generic 64-bit Linux system,
 // with no other dependencies present. The precise meaning of this varies from system to system.
+//
+// Deprecated: deps.dev has deprecated this method, and it will stop working on May 20, 2027.
 func (a *APIv3Alpha) GetDependencies(packageManager, packageName, version string) (def.Dependencies, error) {
 	if !input.IsValidPackageManager(packageManager, input.DepsValidPackageManagers) {
 		return def.Dependencies{}, input.ErrInvalidPackageManagerForDependencies
@@ -200,6 +221,8 @@ func (a *APIv3Alpha) GetProjectPackageVersions(projectName string) (def.PackageV
 // on the given package version. Dependent counts are currently available for npm, Cargo, Maven and PyPI.
 // Dependent counts are derived from the dependency graphs computed by deps.dev, which means that only public dependents are counted.
 // As such, dependent counts should be treated as indicative of relative popularity rather than precisely accurate.
+//
+// Deprecated: deps.dev has deprecated this method, and it will stop working on May 20, 2027.
 func (a *APIv3Alpha) GetDependents(packageManager, packageName, version string) (def.Dependent, error) {
 	if !input.IsValidPackageManager(packageManager, input.AllValidPackageManagers) {
 		return def.Dependent{}, input.ErrInvalidPackageManager

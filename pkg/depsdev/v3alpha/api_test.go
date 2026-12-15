@@ -17,9 +17,13 @@ package depsdev_test
 import (
 	"encoding/json"
 	"log"
+	"net/http"
+	"slices"
+	"strconv"
 	"testing"
 	"time"
 
+	"github.com/edoardottt/depsdev/pkg/client"
 	def "github.com/edoardottt/depsdev/pkg/depsdev/definitions"
 	depsdev "github.com/edoardottt/depsdev/pkg/depsdev/v3alpha"
 	"github.com/edoardottt/depsdev/pkg/input"
@@ -141,6 +145,49 @@ func TestGetPackage(t *testing.T) {
 		}
 
 		require.Equal(t, d, got)
+	})
+}
+
+func TestGetPackageDownloadStats(t *testing.T) {
+	// no checking of the actual counts, nor of which counts are set besides the one asserted,
+	// because they change over time (the docs list the registries reporting each count as "currently").
+	// we just ensure the call to the API and unmarshaling of the response works properly
+	t.Run("GetPackageDownloadStats cargo serde", func(t *testing.T) {
+		got, err := api.GetPackageDownloadStats("cargo", "serde")
+		require.Nil(t, err)
+
+		require.Equal(t, def.PackageKey{System: "CARGO", Name: "serde"}, got.PackageKey)
+		assert.False(t, got.Observed.IsZero())
+
+		total, err := strconv.ParseInt(got.TotalDownloads, 10, 64)
+		require.NoError(t, err)
+		assert.Positive(t, total)
+	})
+
+	t.Run("GetPackageDownloadStats pypi requests", func(t *testing.T) {
+		got, err := api.GetPackageDownloadStats("pypi", "requests")
+		require.Nil(t, err)
+
+		require.Equal(t, def.PackageKey{System: "PYPI", Name: "requests"}, got.PackageKey)
+		assert.False(t, got.Observed.IsZero())
+
+		recent, err := strconv.ParseInt(got.Downloads30Days, 10, 64)
+		require.NoError(t, err)
+		assert.Positive(t, recent)
+	})
+
+	t.Run("GetPackageDownloadStats not found", func(t *testing.T) {
+		_, err := api.GetPackageDownloadStats("cargo", "depsdev-this-package-does-not-exist")
+
+		var apiError *client.ErrorResponse
+
+		require.ErrorAs(t, err, &apiError)
+		require.Equal(t, http.StatusNotFound, apiError.StatusCode)
+	})
+
+	t.Run("GetPackageDownloadStats invalid package manager", func(t *testing.T) {
+		_, err := api.GetPackageDownloadStats("invalid", "serde")
+		require.ErrorIs(t, err, input.ErrInvalidPackageManager)
 	})
 }
 
@@ -421,6 +468,21 @@ func TestGetRequirements(t *testing.T) {
 		require.Nil(t, err)
 
 		assert.NotEmpty(t, got.Cargo.Dependencies)
+	})
+
+	t.Run("GetRequirements maven org.apache.logging.log4j:log4j-core 2.17.1", func(t *testing.T) {
+		got, err := api.GetRequirements("maven", "org.apache.logging.log4j:log4j-core", "2.17.1")
+		require.Nil(t, err)
+
+		// the dependencies reflect the effective POM: the version of log4j-api
+		// is not declared in the version's POM, it is only known once resolved.
+		i := slices.IndexFunc(got.Maven.Dependencies, func(d def.MavenDependency) bool {
+			return d.ResolvedName == "org.apache.logging.log4j:log4j-api"
+		})
+		require.NotEqual(t, -1, i)
+		assert.Equal(t, "2.17.1", got.Maven.Dependencies[i].ResolvedVersion)
+		assert.Equal(t, "false", got.Maven.Dependencies[i].ResolvedOptional)
+		assert.NotEmpty(t, got.Maven.DependencyManagement)
 	})
 }
 

@@ -20,6 +20,7 @@ const (
 
 	// API routes.
 	GetPackagePath                = `/systems/%s/packages/%s`
+	GetPackageDownloadStatsPath   = `/systems/%s/packages/%s:downloadStats`
 	GetSimilarlyNamedPackagesPath = `/systems/%s/packages/%s:similarlyNamedPackages`
 	GetVersionPath                = `/systems/%s/packages/%s/versions/%s`
 	GetRequirementsPath           = `/systems/%s/packages/%s/versions/%s:requirements`
